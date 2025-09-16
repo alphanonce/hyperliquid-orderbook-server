@@ -8,7 +8,7 @@ use crate::{
     prelude::*,
     types::{
         inner::InnerLevel,
-        node_data::{Batch, NodeDataFill, NodeDataOrderDiff, NodeDataOrderStatus},
+        node_data::{Batch, NodeDataOrderDiff, NodeDataOrderStatus},
     },
 };
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
@@ -121,7 +121,6 @@ pub(super) fn compute_l2_snapshots<O: InnerOrder + Send + Sync>(order_books: &Or
 pub(super) enum EventBatch {
     Orders(Batch<NodeDataOrderStatus>),
     BookDiffs(Batch<NodeDataOrderDiff>),
-    Fills(Batch<NodeDataFill>),
 }
 
 pub(super) struct BatchQueue<T> {

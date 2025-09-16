@@ -1,28 +1,14 @@
-use std::collections::HashMap;
-
 use alloy::primitives::Address;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     order_book::types::Side,
-    types::node_data::{NodeDataFill, NodeDataOrderDiff, NodeDataOrderStatus},
+    types::node_data::{NodeDataOrderDiff, NodeDataOrderStatus},
 };
 
 pub(crate) mod inner;
 pub(crate) mod node_data;
 pub(crate) mod subscription;
-
-#[derive(Debug, Serialize, Deserialize)]
-pub(crate) struct Trade {
-    pub coin: String,
-    side: Side,
-    px: String,
-    sz: String,
-    hash: String,
-    time: u64,
-    tid: u64,
-    users: [Address; 2],
-}
 
 #[derive(Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Level {
@@ -53,26 +39,6 @@ pub(crate) enum L4Book {
 impl L2Book {
     pub(crate) const fn from_l2_snapshot(coin: String, snapshot: [Vec<Level>; 2], time: u64) -> Self {
         Self { coin, time, levels: snapshot }
-    }
-}
-
-impl Trade {
-    #[allow(clippy::unwrap_used)]
-    pub(crate) fn from_fills(mut fills: HashMap<Side, NodeDataFill>) -> Self {
-        let NodeDataFill(seller, ask_fill) = fills.remove(&Side::Ask).unwrap();
-        let NodeDataFill(buyer, bid_fill) = fills.remove(&Side::Bid).unwrap();
-        let ask_is_taker = ask_fill.crossed;
-        let side = if ask_is_taker { Side::Ask } else { Side::Bid };
-        let coin = ask_fill.coin.clone();
-        assert_eq!(coin, bid_fill.coin);
-        let tid = ask_fill.tid;
-        assert_eq!(tid, bid_fill.tid);
-        let px = ask_fill.px;
-        let sz = ask_fill.sz;
-        let hash = ask_fill.hash;
-        let time = ask_fill.time;
-        let users = [buyer, seller];
-        Self { coin, side, px, sz, hash, time, tid, users }
     }
 }
 
