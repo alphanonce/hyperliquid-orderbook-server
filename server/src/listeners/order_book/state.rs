@@ -10,7 +10,7 @@ use crate::{
         node_data::{Batch, NodeDataOrderDiff, NodeDataOrderStatus},
     },
 };
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone)]
 pub(super) struct OrderBookState {
@@ -75,7 +75,6 @@ impl OrderBookState {
             // This is not an error in case we started caching long before a snapshot is fetched
             return Ok(());
         }
-        let mut diffs = order_diffs.events().into_iter().collect::<VecDeque<_>>();
         let mut order_map = order_statuses
             .events()
             .into_iter()
@@ -87,7 +86,7 @@ impl OrderBookState {
                 }
             })
             .collect::<HashMap<_, _>>();
-        while let Some(diff) = diffs.pop_front() {
+        for diff in order_diffs.events().into_iter() {
             let oid = diff.oid();
             let coin = diff.coin();
             if coin.is_spot() && self.ignore_spot {
