@@ -14,7 +14,7 @@ use crate::{
 };
 use alloy::primitives::Address;
 use fs::File;
-use log::{error, info};
+use log::{debug, error, info, warn};
 use notify::{Event, RecursiveMode, Watcher, recommended_watcher};
 use std::{
     cmp::Ordering,
@@ -150,20 +150,31 @@ fn fetch_snapshot(
                 match snapshot {
                     Ok((height, expected_snapshot)) => {
                         if let Some(mut state) = state {
+                            debug!("[fetch_snapshot] state height: {}", state.height());
+                            debug!("[fetch_snapshot] snapshot height: {}", height);
                             while state.height() < height {
                                 if let Some((order_statuses, order_diffs)) = cache.pop_front() {
+                                    debug!(
+                                        "[fetch_snapshot] apply cache: ({}, {}) {}",
+                                        order_statuses.block_number(),
+                                        order_diffs.block_number(),
+                                        order_statuses.block_number() == order_diffs.block_number()
+                                    );
                                     state.apply_updates(order_statuses, order_diffs)?;
                                 } else {
+                                    error!("[fetch_snapshot] Not enough cached updates");
                                     return Err::<(), Error>("Not enough cached updates".into());
                                 }
                             }
                             if state.height() > height {
+                                error!("[fetch_snapshot] Fetched snapshot lagging stored state");
                                 return Err("Fetched snapshot lagging stored state".into());
                             }
                             let stored_snapshot = state.compute_snapshot().snapshot;
                             info!("Validating snapshot");
                             validate_snapshot_consistency(&stored_snapshot, expected_snapshot, ignore_spot)
                         } else {
+                            debug!("[fetch_snapshot] no state");
                             listener.lock().await.init_from_snapshot(expected_snapshot, height);
                             Ok(())
                         }
@@ -225,6 +236,7 @@ impl OrderBookListener {
             if let Some(s) = self.order_status_cache.front() {
                 match t.block_number().cmp(&s.block_number()) {
                     Ordering::Less => {
+                        warn!("[pop_cache] drop order diff: {}", t.block_number());
                         self.order_diff_cache.pop_front();
                     }
                     Ordering::Equal => {
@@ -234,6 +246,7 @@ impl OrderBookListener {
                             .and_then(|t| self.order_diff_cache.pop_front().map(|s| (t, s)));
                     }
                     Ordering::Greater => {
+                        warn!("[pop_cache] drop order status: {}", s.block_number());
                         self.order_status_cache.pop_front();
                     }
                 }
