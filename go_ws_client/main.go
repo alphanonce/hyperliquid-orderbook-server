@@ -173,16 +173,20 @@ func compareOrderbooks(
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-ticker.C:
-			logger.Debug(
-				"stat",
+			args := []any{
 				log.Int("matched", s.nMatched),
 				log.Int("n1", s.n1),
-				log.Int64("avg_latency_ns_1", s.duration1.Nanoseconds()/int64(s.n1)),
 				log.Float64("channel_used1", float64(len(orderbooks1))/float64(cap(orderbooks1))),
 				log.Int("n2", s.n2),
-				log.Int64("avg_latency_ns_2", s.duration2.Nanoseconds()/int64(s.n2)),
 				log.Float64("channel_used2", float64(len(orderbooks2))/float64(cap(orderbooks2))),
-			)
+			}
+			if s.n1 > 0 {
+				args = append(args, log.Int64("avg_latency_ns_1", s.duration1.Nanoseconds()/int64(s.n1)))
+			}
+			if s.n2 > 0 {
+				args = append(args, log.Int64("avg_latency_ns_2", s.duration2.Nanoseconds()/int64(s.n2)))
+			}
+			logger.Debug("stat", args...)
 		default:
 		}
 
